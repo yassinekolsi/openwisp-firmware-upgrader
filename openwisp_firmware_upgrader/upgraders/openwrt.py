@@ -91,14 +91,14 @@ class OpenWrt(object):
 
     _false_positives = [
         "Command failed: ubus call system sysupgrade "
-        '\{ "prefix": "\\\/tmp\\\/root", "path": "[^"]*", '
-        '"backup": "\\\/tmp\\\/sysupgrade.tgz", '
-        '"command": "\\\/lib\\\/upgrade\\\/do_stage2", '
-        '"options": \{ "save_partitions": 1[^}]*\} \} \(Connection failed\)\\s*\\Z',
+        r'\{ "prefix": "\\?/tmp\\?/root", "path": "[^"]*", '
+        r'"backup": "\\?/tmp\\?/sysupgrade.tgz", '
+        r'"command": "\\?/lib\\?/upgrade\\?/do_stage2", '
+        r'"options": \{ "save_partitions": 1[^}]*\} \} \(Connection failed\)\s*\Z',
         "Command failed: ubus call system sysupgrade "
-        '\{ "prefix": "\\\/tmp\\\/root", "path": "[^"]*", '
-        '"command": "\\\/lib\\\/upgrade\\\/do_stage2", '
-        '"options": \{ "save_partitions": 1[^}]*\} \} \(Connection failed\)\\s*\\Z',
+        r'\{ "prefix": "\\?/tmp\\?/root", "path": "[^"]*", '
+        r'"command": "\\?/lib\\?/upgrade\\?/do_stage2", '
+        r'"options": \{ "save_partitions": 1[^}]*\} \} \(Connection failed\)\s*\Z',
     ]
 
     def __init__(self, upgrade_operation, connection):

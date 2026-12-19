@@ -193,15 +193,21 @@ def mocked_exec_upgrade_success_false_positives(
     raise_unexpected_exit=None,
     options='"save_partitions": 1',
     error_suffix="",
+    escaped_slashes=True,
 ):
     if command.startswith(f"{OpenWrt._SYSUPGRADE} -v -c /tmp/openwrt-"):
         filename = command.split()[-1].split("/")[-1]
+        paths = (
+            '{ "prefix": "/tmp/root", '
+            f'"path": "/tmp/{filename}", '
+            '"backup": "/tmp/sysupgrade.tgz", '
+            '"command": "/lib/upgrade/do_stage2", '
+        )
+        if escaped_slashes:
+            paths = paths.replace("/", r"\/")
         raise CommandFailedException(
             "Command failed: ubus call system sysupgrade "
-            '{ "prefix": "\/tmp\/root", '
-            f'"path": "\/tmp\/{filename}", '
-            '"backup": "\/tmp\/sysupgrade.tgz", '
-            '"command": "\/lib\/upgrade\/do_stage2", '
+            f"{paths}"
             f'"options": {{ {options} }} }} '
             "(Connection failed)"
             f"{error_suffix}"
@@ -862,12 +868,21 @@ class TestOpenwrtUpgrader(TestUpgraderMixin, TransactionTestCase):
     @patch.object(OpenWrt, "RECONNECT_RETRY_DELAY", 0)
     @patch("billiard.Process.is_alive", return_value=True)
     def test_upgrade_false_positives(self, is_alive, putfo):
-        for name, slug, options, error_suffix, expected_status in (
+        for name, slug, options, error_suffix, escaped_slashes, expected_status in (
             (
                 "legacy sysupgrade response",
                 "legacy-sysupgrade",
                 '"save_partitions": 1',
                 "",
+                True,
+                "success",
+            ),
+            (
+                "sysupgrade response with unescaped slashes",
+                "unescaped-slashes-sysupgrade",
+                '"save_partitions": 1',
+                "",
+                False,
                 "success",
             ),
             (
@@ -875,6 +890,7 @@ class TestOpenwrtUpgrader(TestUpgraderMixin, TransactionTestCase):
                 "newer-sysupgrade",
                 '"save_partitions": 1, "add_provisioning": 0, "future_option": 1',
                 "",
+                True,
                 "success",
             ),
             (
@@ -882,6 +898,7 @@ class TestOpenwrtUpgrader(TestUpgraderMixin, TransactionTestCase):
                 "sysupgrade-trailing-diagnostics",
                 '"save_partitions": 1',
                 " Additional reflash diagnostic",
+                True,
                 "failed",
             ),
         ):
@@ -895,6 +912,7 @@ class TestOpenwrtUpgrader(TestUpgraderMixin, TransactionTestCase):
                         mocked_exec_upgrade_success_false_positives,
                         options=options,
                         error_suffix=error_suffix,
+                        escaped_slashes=escaped_slashes,
                     ),
                 ) as exec_command:
                     device_fw, device_conn, upgrade_op, output, _ = (
